@@ -3,7 +3,7 @@
  *
  * Author: Phil Spector <spector@stat.Berkeley.EDU>
  *
- * Usage: idler [ -nNUMBER -tSECONDS -sN -l -r -h ] hostname [ hostnames ... ]
+ * Usage: idler [ -nNUMBER -tSECONDS -sN -l -r -h -V ] hostname [ hostnames ... ]
  *
  *  -nNUMBER    Show NUMBER machine with lowest load; default is 1.
  *  -tSECONDS   Set timeout for rpc calls to SECONDS; default is 10.
@@ -16,9 +16,10 @@
  *              show only the machine names.
  *  -r          Reverse the sorting to display the highest loaded machines.
  *  -h          Display a help message.
+ *  -V          Display the version number.
  *
  * The equivalent long options are --number, --timeout, --sort, --load,
- * --reverse and --help.
+ * --reverse, --help and --version.
  *
  * Hosts are queried in parallel, up to MAXTHREADS at a time.
  */
@@ -38,6 +39,7 @@
 #include <rpc/pmap_prot.h>
 #include <rpcsvc/rstat.h>
 
+#define VERSION "1.6"
 #define MAXTHREADS 64
 
 struct host
@@ -70,6 +72,7 @@ Displays the name of an idle machine\n\
     -r, --reverse          Reverse the sorting to display the highest loaded\n\
                            machines.\n\
     -h, --help             Display this help and exit.\n\
+    -V, --version          Display the version number and exit.\n\
 ", stdout);
 }
 
@@ -212,6 +215,7 @@ main (int argc, char **argv)
     {"load", no_argument, NULL, 'l'},
     {"reverse", no_argument, NULL, 'r'},
     {"help", no_argument, NULL, 'h'},
+    {"version", no_argument, NULL, 'V'},
     {NULL, 0, NULL, 0}
   };
   pthread_t threads[MAXTHREADS];
@@ -224,7 +228,7 @@ main (int argc, char **argv)
     prog++;
 
   /* the leading + stops glibc from looking for options after hostnames */
-  while ((c = getopt_long (argc, argv, "+hln:rs:t:", longopts, NULL)) != -1)
+  while ((c = getopt_long (argc, argv, "+hln:rs:t:V", longopts, NULL)) != -1)
     switch (c)
       {
       case 'l':
@@ -265,6 +269,9 @@ main (int argc, char **argv)
 	break;
       case 'h':
 	usage ();
+	exit (0);
+      case 'V':
+	printf ("idler %s\n", VERSION);
 	exit (0);
       default:			/* getopt_long has already printed a message */
 	break;

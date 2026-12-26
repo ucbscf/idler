@@ -42,6 +42,29 @@ host2
   loaded machines instead of the least loaded machines.
 * **-h**, **--help**
   Display a help message and exit.
+* **-V**, **--version**
+  Display the version number and exit.
+
+# Requirements
+
+*idler* needs the libtirpc shared library, `libtirpc.so.3`, at run time:
+
+* Debian 12, Ubuntu 22.04: `apt install libtirpc3`
+* Debian 13, Ubuntu 24.04 and later: `apt install libtirpc3t64`
+* Fedora, RHEL: `dnf install libtirpc`
+
+The released binary also needs glibc 2.34 or later.
+
+The machines being queried must be running `rpcbind` and `rstatd`.
+
+# Building
+
+On Debian and Ubuntu:
+
+```
+$ sudo apt install gcc make libtirpc-dev rpcsvc-proto
+$ make
+```
 
 # Author
 

@@ -1,0 +1,47 @@
+# Build a Linux binary and publish a GitHub release when a version tag is
+# pushed.
+#
+# To release: set VERSION in idler.c, commit and push, write the release notes
+# in a file, then
+#   git tag -a --cleanup=whitespace -F notes.md v1.6
+#   git push origin v1.6
+# (Without --cleanup=whitespace, git drops lines starting with "#".)
+#
+# Running this workflow by hand builds the binary without publishing it.
+
+name: Release
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04    # older glibc, so the binary runs on more systems
+    steps:
+    - uses: actions/checkout@v7
+    - name: install dependencies
+      run: sudo apt-get update && sudo apt-get install -y libtirpc-dev rpcsvc-proto
+    - name: build
+      run: |
+        make
+        strip idler
+        ./idler --version
+        zip idler-linux.zip idler
+    - name: publish
+      if: github.ref_type == 'tag'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if [ "$(./idler --version)" != "idler ${GITHUB_REF_NAME#v}" ]; then
+          echo "::error::tag $GITHUB_REF_NAME does not match VERSION in idler.c"
+          exit 1
+        fi
+        # checkout can replace an annotated tag with the commit it points to
+        git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+        gh release create "$GITHUB_REF_NAME" idler-linux.zip idler.1 \
+          --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag
