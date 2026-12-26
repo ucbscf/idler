@@ -10,7 +10,7 @@ RSTAT_X = /usr/include/rpcsvc/rstat.x
 all: idler
 
 idler: idler.c rstat_xdr.c
-	$(CC) $(CFLAGS) -DSVR4 $(TIRPC_CFLAGS) $(LDFLAGS) -o $@ idler.c rstat_xdr.c $(TIRPC_LIBS) -lm
+	$(CC) $(CFLAGS) -pthread $(TIRPC_CFLAGS) $(LDFLAGS) -o $@ idler.c rstat_xdr.c $(TIRPC_LIBS)
 
 # XDR routines formerly provided by librpcsvc
 rstat_xdr.c: $(RSTAT_X)
