@@ -3,7 +3,7 @@
  *
  * Author: Phil Spector <spector@stat.Berkeley.EDU>
  *
- * Usage: idler [ -nNUMBER -tSECONDS -sN -l -m -r ] hostname [ hostnames ... ]
+ * Usage: idler [ -nNUMBER -tSECONDS -sN -l -r ] hostname [ hostnames ... ]
  *
  *  -nNUMBER    Show NUMBER machine with lowest load; default is 1.
  *  -tSECONDS   Set timeout for rpc calls to SECONDS; default is 10.
@@ -53,13 +53,16 @@ struct LINFO
 {
   struct LINFO *next;
   char *hostname;
-  long load[3];
+  int load[3];			/* must match statstime.avenrun */
 };
 
-struct LINFO *head, *tail, *srch, *best[100], *allocf ();
-void replacef (), freef ();
+struct LINFO *head, *tail, *srch;
+struct LINFO *allocf (char *name, int *load, struct LINFO *next);
+void replacef (char *name, int *load, struct LINFO *lnow);
+void freef (struct LINFO *lnow);
 void prhost (struct LINFO *node, int printl);
-int randint ();
+int randint (long lim, long *iy);
+double urand (long *iy);
 static int rev;
 static char *prog;
 
@@ -70,14 +73,14 @@ main (int argc, char **argv)
   char *hostnow;
   double useval;
   struct LINFO *lnow;
-  int i, j, k, k1, nmach = 0, done, count, tout = 10;
+  int i, j, k1, nmach = 0, count, tout = 10;
   int printl = 0, luse = 0, nlist = 1;
   struct statstime st;
   enum clnt_stat clnt_stat;
   struct hostent *hp;
   struct timeval timeout1, timeout2;
   struct sockaddr_in server_addr;
-  int sock = RPC_ANYSOCK;
+  int sock;
   register CLIENT *client;
   long iy;
 
@@ -120,16 +123,16 @@ main (int argc, char **argv)
 	  if (argv[i][2])
 	    luse = atoi (argv[i] + 2) - 1;
 	  else if (i == argc - 1)
-	    luse = 1;
+	    luse = 0;
 	  else
 	    luse = atoi (argv[++i]) - 1;
 
-	  if (luse < 1 || luse > 3)
+	  if (luse < 0 || luse > 2)
 	    {
 	      fprintf (stderr,
 		       "%s: Value for -s must be either 1, 2, or 3. Option ignored.\n",
 		       prog);
-	      luse = 1;
+	      luse = 0;
 	    }
 	  break;
 	case 't':
@@ -165,7 +168,6 @@ main (int argc, char **argv)
   timeout2.tv_usec = 0;
 
   count = 0;
-  k = k1 = -1;
 
   for (i = 0; i < nmach; i++)
     {
@@ -179,11 +181,12 @@ main (int argc, char **argv)
 	  continue;
 	}
 
-      strncpy ((caddr_t) & (server_addr.sin_addr.s_addr), hp->h_addr,
-	       hp->h_length);
-
+      memset (&server_addr, 0, sizeof (server_addr));
+      memcpy (&server_addr.sin_addr, hp->h_addr,
+	      sizeof (server_addr.sin_addr));
       server_addr.sin_family = AF_INET;
       server_addr.sin_port = 0;
+      sock = RPC_ANYSOCK;
       if ((client =
 	   (CLIENT *) clntudp_create (&server_addr, RSTATPROG, RSTATVERS_TIME,
 				      timeout1, &sock)) == NULL)
@@ -193,9 +196,9 @@ main (int argc, char **argv)
 	}
 
       clnt_stat =
-	clnt_call (client, RSTATPROC_STATS, xdr_void, 0, xdr_statstime,
-		   (char *) &st, timeout2);
-
+	clnt_call (client, RSTATPROC_STATS, (xdrproc_t) xdr_void, NULL,
+		   (xdrproc_t) xdr_statstime, (char *) &st, timeout2);
+      clnt_destroy (client);
 
 
       if (clnt_stat != RPC_SUCCESS && clnt_stat == RPC_PROGVERSMISMATCH)
@@ -300,10 +303,9 @@ main (int argc, char **argv)
       useval = srch->load[luse];
       while (srch != NULL)
 	{
-	  if (srch->load[luse] == useval)
-	    best[k1++] = srch;
-	  else
+	  if (srch->load[luse] != useval)
 	    break;
+	  k1++;
 	  srch = srch->next;
 	}
 
@@ -311,7 +313,9 @@ main (int argc, char **argv)
 	{
 	  iy = (long) time ((time_t *) NULL) * 124458771;
 	  j = randint ((long) k1, &iy);
-	  prhost (best[j], printl);
+	  for (srch = head; j > 0; j--)
+	    srch = srch->next;
+	  prhost (srch, printl);
 	}
       else
 	prhost (head, printl);
@@ -349,7 +353,7 @@ prhost (struct LINFO *node, int printl)
 
 
 struct LINFO *
-allocf (char *name, long *load, struct LINFO *next)
+allocf (char *name, int *load, struct LINFO *next)
 {
 
   struct LINFO *lnow;
@@ -359,11 +363,17 @@ allocf (char *name, long *load, struct LINFO *next)
 				       (unsigned) sizeof (struct LINFO))) ==
       NULL)
     {
-      fprintf (stderr, "s: internal error in allocation; exiting.\n");
+      fprintf (stderr, "%s: internal error in allocation; exiting.\n",
+	       prog);
       exit (1);
     }
 
-  lnow->hostname = malloc ((unsigned) strlen (name) + 1);
+  if ((lnow->hostname = malloc (strlen (name) + 1)) == NULL)
+    {
+      fprintf (stderr, "%s: internal error in allocation; exiting.\n",
+	       prog);
+      exit (1);
+    }
   strcpy (lnow->hostname, name);
   for (i = 0; i < 3; i++)
     lnow->load[i] = load[i];
@@ -373,14 +383,19 @@ allocf (char *name, long *load, struct LINFO *next)
 }
 
 void
-replacef (char *name, long *load, struct LINFO *lnow)
+replacef (char *name, int *load, struct LINFO *lnow)
 {
   int i;
 
   if ((int) strlen (name) > (int) strlen (lnow->hostname))
     {
       free (lnow->hostname);
-      lnow->hostname = malloc ((unsigned) strlen (name) + 1);
+      if ((lnow->hostname = malloc (strlen (name) + 1)) == NULL)
+	{
+	  fprintf (stderr, "%s: internal error in allocation; exiting.\n",
+		   prog);
+	  exit (1);
+	}
     }
   strcpy (lnow->hostname, name);
   for (i = 0; i < 3; i++)
