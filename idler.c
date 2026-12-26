@@ -3,7 +3,7 @@
  *
  * Author: Phil Spector <spector@stat.Berkeley.EDU>
  *
- * Usage: idler [ -nNUMBER -tSECONDS -sN -l -r ] hostname [ hostnames ... ]
+ * Usage: idler [ -nNUMBER -tSECONDS -sN -l -r -h ] hostname [ hostnames ... ]
  *
  *  -nNUMBER    Show NUMBER machine with lowest load; default is 1.
  *  -tSECONDS   Set timeout for rpc calls to SECONDS; default is 10.
@@ -15,6 +15,10 @@
  *  -l          Display the actual load averages; default is to
  *              show only the machine names.
  *  -r          Reverse the sorting to display the highest loaded machines.
+ *  -h          Display a help message.
+ *
+ * The equivalent long options are --number, --timeout, --sort, --load,
+ * --reverse and --help.
  *
  * Hosts are queried in parallel, up to MAXTHREADS at a time.
  */
@@ -24,6 +28,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <getopt.h>
 #include <pthread.h>
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -55,14 +60,16 @@ usage (void)
   fputs ("Usage: idler [ OPTIONS ] HOSTNAME [ HOSTNAME ... ]\n\
 Displays the name of an idle machine\n\
 \n\
-    -nNUMBER        Show NUMBER machine with lowest load; default is 1.\n\
-    -tSECONDS       Set timeout for rpc calls to SECONDS; default is 10.\n\
-    -sN             Use the Nth value of the load average for sorting.\n\
-                    1 for current; 2 for 5 minute; 3 for 15 minute;\n\
-                    default is 1 for current.\n\
-    -l              Display the actual load averages; default is to\n\
-                    show only the machine names.\n\
-    -r              Reverse the sorting to display the highest loaded machines.\n\
+    -n, --number=NUMBER    Show NUMBER machines with lowest load; default is 1.\n\
+    -t, --timeout=SECONDS  Set timeout for rpc calls to SECONDS; default is 10.\n\
+    -s, --sort=N           Use the Nth value of the load average for sorting.\n\
+                           1 for current; 2 for 5 minute; 3 for 15 minute;\n\
+                           default is 1 for current.\n\
+    -l, --load             Display the actual load averages; default is to\n\
+                           show only the machine names.\n\
+    -r, --reverse          Reverse the sorting to display the highest loaded\n\
+                           machines.\n\
+    -h, --help             Display this help and exit.\n\
 ", stdout);
 }
 
@@ -198,6 +205,15 @@ prhost (const struct host *h, int printl)
 int
 main (int argc, char **argv)
 {
+  static const struct option longopts[] = {
+    {"number", required_argument, NULL, 'n'},
+    {"timeout", required_argument, NULL, 't'},
+    {"sort", required_argument, NULL, 's'},
+    {"load", no_argument, NULL, 'l'},
+    {"reverse", no_argument, NULL, 'r'},
+    {"help", no_argument, NULL, 'h'},
+    {NULL, 0, NULL, 0}
+  };
   pthread_t threads[MAXTHREADS];
   int printl = 0, nlist = 1;
   int c, i, nthreads, nup;
@@ -208,7 +224,7 @@ main (int argc, char **argv)
     prog++;
 
   /* the leading + stops glibc from looking for options after hostnames */
-  while ((c = getopt (argc, argv, "+ln:rs:t:")) != -1)
+  while ((c = getopt_long (argc, argv, "+hln:rs:t:", longopts, NULL)) != -1)
     switch (c)
       {
       case 'l':
@@ -247,7 +263,10 @@ main (int argc, char **argv)
 	    tout = 10;
 	  }
 	break;
-      default:			/* getopt has already printed a message */
+      case 'h':
+	usage ();
+	exit (0);
+      default:			/* getopt_long has already printed a message */
 	break;
       }
 

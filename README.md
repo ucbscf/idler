@@ -24,22 +24,24 @@ host2
 
 # Options
 
-* **-n***NUMBER*
+* **-n***NUMBER*, **--number=***NUMBER*
   Display the number machines with the lowest load average. By
   default, idler displays only a single machine's name.
-* **-t***SECONDS*
+* **-t***SECONDS*, **--timeout=***SECONDS*
   Sets the timeout for remote procedure calls to seconds seconds.
   The default value is 10 seconds.
-* **-s***N*
+* **-s***N*, **--sort=***N*
   Use the Nth load average value for sorting, where n may be either
   1, 2 or 3, representing the current, five minute or fifteen minute
   averages. By default, idler uses the current load average.
-* **-l**
+* **-l**, **--load**
   Display the actual load averages. By default, idler displays
   only the name(s) of the selected machine(s).
-* **-r**
+* **-r**, **--reverse**
   Reverse the sense of the sort, so that idler shows the most
   loaded machines instead of the least loaded machines.
+* **-h**, **--help**
+  Display a help message and exit.
 
 # Author
 

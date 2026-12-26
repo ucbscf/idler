@@ -13,22 +13,24 @@ name and optionally the load average of the least (or most) loaded machines.
 average, \fIidler\fR will randomly choose among them.)
 .PP
 .SH OPTIONS
-.IP \fB\-n\fINUMBER\fR
+.IP "\fB\-n\fINUMBER\fR, \fB\-\-number=\fINUMBER\fR"
 Display the \fInumber\fR machines with the lowest load average.  By
 default, \fIidler\fR displays only a single machine's name.
-.IP \fB\-t\fISECONDS\fR
+.IP "\fB\-t\fISECONDS\fR, \fB\-\-timeout=\fISECONDS\fR"
 Sets the timeout for remote procedure calls to \fIseconds\fR seconds.
 The default value is 10 seconds.
-.IP \fB\-s\fIN\fR
+.IP "\fB\-s\fIN\fR, \fB\-\-sort=\fIN\fR"
 Use the \fIN\fRth load average value for sorting, where \fIn\fR may
 be either 1,2 or 3, representing the current, five minute or fifteen
 minute averages. By default, \fIidler\fR uses the current load average.
-.IP \fB\-l\fR
+.IP "\fB\-l\fR, \fB\-\-load\fR"
 Display the actual load averages.  By default, \fIidler\fR displays only
 the name(s) of the selected machine(s).
-.IP \fB\-r\fR
+.IP "\fB\-r\fR, \fB\-\-reverse\fR"
 Reverse the sense of the sort, so that \fIidler\fR shows the most loaded
 machines instead of the least loaded machines.
+.IP "\fB\-h\fR, \fB\-\-help\fR"
+Display a help message and exit.
 .SH EXAMPLE
 To check the most idle machine in a group of workstations:
 .BR
